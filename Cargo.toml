@@ -1,0 +1,27 @@
+[package]
+name = "orbit8d"
+version = "0.1.0"
+edition = "2024"
+description = "Real-time Windows system audio to 8D spatial audio converter with reverb and Dynamic 8D"
+
+[dependencies]
+cpal = "0.18.2"
+eframe = "0.38.1"
+egui = "0.38.1"
+ringbuf = "0.5.2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
