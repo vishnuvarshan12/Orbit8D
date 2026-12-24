@@ -18,6 +18,9 @@ pub struct ParamsSnapshot {
     pub reverb_size: f32,
     pub depth_3d: f32,
     pub dynamic_enabled: bool,
+    pub dynamic_speed_enabled: bool,
+    pub dynamic_speed_depth: f32,
+    pub dynamic_flip_enabled: bool,
     pub dynamic_intensity: f32,
     pub output_gain: f32,
     pub reverse_direction: bool,
@@ -31,6 +34,9 @@ pub struct AtomicParams {
     reverb_size: AtomicU32,
     depth_3d: AtomicU32,
     dynamic_enabled: AtomicBool,
+    dynamic_speed_enabled: AtomicBool,
+    dynamic_speed_depth: AtomicU32,
+    dynamic_flip_enabled: AtomicBool,
     dynamic_intensity: AtomicU32,
     output_gain: AtomicU32,
     reverse_direction: AtomicBool,
@@ -45,6 +51,9 @@ impl Default for AtomicParams {
             reverb_size: AtomicU32::new(0.78_f32.to_bits()),
             depth_3d: AtomicU32::new(0.75_f32.to_bits()),
             dynamic_enabled: AtomicBool::new(true),
+            dynamic_speed_enabled: AtomicBool::new(true),
+            dynamic_speed_depth: AtomicU32::new(1.0_f32.to_bits()),
+            dynamic_flip_enabled: AtomicBool::new(true),
             dynamic_intensity: AtomicU32::new(0.70_f32.to_bits()),
             output_gain: AtomicU32::new(1.0_f32.to_bits()),
             reverse_direction: AtomicBool::new(false),
@@ -61,6 +70,9 @@ impl AtomicParams {
             reverb_size: load_f32(&self.reverb_size),
             depth_3d: load_f32(&self.depth_3d),
             dynamic_enabled: self.dynamic_enabled.load(Ordering::Relaxed),
+            dynamic_speed_enabled: self.dynamic_speed_enabled.load(Ordering::Relaxed),
+            dynamic_speed_depth: load_f32(&self.dynamic_speed_depth),
+            dynamic_flip_enabled: self.dynamic_flip_enabled.load(Ordering::Relaxed),
             dynamic_intensity: load_f32(&self.dynamic_intensity),
             output_gain: load_f32(&self.output_gain),
             reverse_direction: self.reverse_direction.load(Ordering::Relaxed),
@@ -82,6 +94,15 @@ impl AtomicParams {
     }
     pub fn set_dynamic_enabled(&self, v: bool) {
         self.dynamic_enabled.store(v, Ordering::Relaxed);
+    }
+    pub fn set_dynamic_speed_enabled(&self, v: bool) {
+        self.dynamic_speed_enabled.store(v, Ordering::Relaxed);
+    }
+    pub fn set_dynamic_speed_depth(&self, v: f32) {
+        store_f32(&self.dynamic_speed_depth, v.clamp(0.0, 1.5));
+    }
+    pub fn set_dynamic_flip_enabled(&self, v: bool) {
+        self.dynamic_flip_enabled.store(v, Ordering::Relaxed);
     }
     pub fn set_dynamic_intensity(&self, v: f32) {
         store_f32(&self.dynamic_intensity, v.clamp(0.0, 1.0));

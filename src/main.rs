@@ -35,6 +35,9 @@ struct Orbit8dApp {
     reverb_size: f32,
     depth_3d: f32,
     dynamic_enabled: bool,
+    dynamic_speed_enabled: bool,
+    dynamic_speed_depth: f32,
+    dynamic_flip_enabled: bool,
     dynamic_intensity: f32,
     output_gain: f32,
     reverse_direction: bool,
@@ -81,6 +84,9 @@ impl Orbit8dApp {
             reverb_size: 0.78,
             depth_3d: 0.75,
             dynamic_enabled: true,
+            dynamic_speed_enabled: true,
+            dynamic_speed_depth: 1.0,
+            dynamic_flip_enabled: true,
             dynamic_intensity: 0.70,
             output_gain: 1.0,
             reverse_direction: false,
@@ -95,6 +101,12 @@ impl Orbit8dApp {
         self.params.set_reverb_size(self.reverb_size);
         self.params.set_depth_3d(self.depth_3d);
         self.params.set_dynamic_enabled(self.dynamic_enabled);
+        self.params
+            .set_dynamic_speed_enabled(self.dynamic_speed_enabled);
+        self.params
+            .set_dynamic_speed_depth(self.dynamic_speed_depth);
+        self.params
+            .set_dynamic_flip_enabled(self.dynamic_flip_enabled);
         self.params.set_dynamic_intensity(self.dynamic_intensity);
         self.params.set_output_gain(self.output_gain);
         self.params.set_reverse_direction(self.reverse_direction);
@@ -644,9 +656,27 @@ impl eframe::App for Orbit8dApp {
 
                     ui.separator();
 
-                    changed |= ui
-                        .checkbox(&mut self.dynamic_enabled, "Dynamic 8D (reacts to bass & energy)")
-                        .changed();
+                    ui.horizontal(|ui| {
+                        changed |= ui
+                            .checkbox(&mut self.dynamic_enabled, "Dynamic 8D (reacts to bass & energy)")
+                            .changed();
+                        if self.dynamic_enabled && self.dynamic_speed_enabled {
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    ui.label(
+                                        egui::RichText::new(format!(
+                                            "{:.2}× speed",
+                                            self.telemetry.dynamic_speed_mult()
+                                        ))
+                                        .monospace()
+                                        .size(11.0)
+                                        .color(Color32::from_rgb(56, 210, 255)),
+                                    );
+                                },
+                            );
+                        }
+                    });
                     ui.add_enabled_ui(self.dynamic_enabled, |ui| {
                         ui.horizontal(|ui| {
                             ui.label("Dynamic Intensity: ");
@@ -657,6 +687,29 @@ impl eframe::App for Orbit8dApp {
                                 )
                                 .changed();
                         });
+                        changed |= ui
+                            .checkbox(
+                                &mut self.dynamic_speed_enabled,
+                                "Dynamic shift speed (modulate orbit speed with music)",
+                            )
+                            .changed();
+                        ui.add_enabled_ui(self.dynamic_speed_enabled, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.label("Speed Reactivity:  ");
+                                changed |= ui
+                                    .add(
+                                        egui::Slider::new(&mut self.dynamic_speed_depth, 0.0..=1.5)
+                                            .custom_formatter(|n, _| format!("{:.0}%", n * 100.0)),
+                                    )
+                                    .changed();
+                            });
+                        });
+                        changed |= ui
+                            .checkbox(
+                                &mut self.dynamic_flip_enabled,
+                                "Auto-flip direction on heavy bass drops",
+                            )
+                            .changed();
                     });
 
                     if changed {
@@ -695,8 +748,8 @@ fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Orbit8D — Real-Time 8D Audio")
-            .with_inner_size([465.0, 740.0])
-            .with_min_inner_size([420.0, 680.0]),
+            .with_inner_size([465.0, 810.0])
+            .with_min_inner_size([420.0, 740.0]),
         ..Default::default()
     };
     eframe::run_native(

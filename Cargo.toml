@@ -1,6 +1,6 @@
 [package]
 name = "orbit8d"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Real-time Windows system audio to 8D spatial audio converter with reverb and Dynamic 8D"
 

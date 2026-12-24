@@ -315,22 +315,32 @@ impl Orbit8dDsp {
             return (out_l, out_r);
         }
 
-        // 2. Dynamic 8D modulation: energy speeds up/slows down orbit; big drops can flip direction.
+        // 2. Dynamic 8D modulation: reactive shift speed + optional direction flips on heavy drops.
         let target_speed_mult = if params.dynamic_enabled {
             let dyn_amt = params.dynamic_intensity;
             let energy_norm = (self.env_rms * 3.0).clamp(0.0, 1.0);
-            let boost = (energy_norm - 0.35) * 1.4 + self.bass_pulse * 0.9;
-            // On very strong bass hits (with cooldown), gently reverse direction for organic movement.
-            if self.bass_pulse > 0.78 && dyn_amt > 0.4 && self.flip_cooldown_samples == 0 {
-                self.dyn_flip_sign = -self.dyn_flip_sign;
-                self.flip_cooldown_samples = (self.sample_rate * 2.8) as u32;
+
+            if params.dynamic_flip_enabled {
+                if self.bass_pulse > 0.78 && dyn_amt > 0.4 && self.flip_cooldown_samples == 0 {
+                    self.dyn_flip_sign = -self.dyn_flip_sign;
+                    self.flip_cooldown_samples = (self.sample_rate * 2.8) as u32;
+                }
+            } else {
+                self.dyn_flip_sign = 1.0;
             }
-            (1.0 + boost * dyn_amt).clamp(0.45, 2.4)
+
+            if params.dynamic_speed_enabled {
+                let speed_depth = params.dynamic_speed_depth;
+                let boost = (energy_norm - 0.30) * 1.65 + self.bass_pulse * 1.15;
+                (1.0 + boost * dyn_amt * speed_depth).clamp(0.35, 3.0)
+            } else {
+                1.0
+            }
         } else {
             self.dyn_flip_sign = 1.0;
             1.0
         };
-        self.dyn_speed_mult += 0.0005 * (target_speed_mult - self.dyn_speed_mult);
+        self.dyn_speed_mult += 0.0008 * (target_speed_mult - self.dyn_speed_mult);
 
         // 3. Advance circular orbit angle (0..TAU).
         let base_dir = if params.reverse_direction { -1.0 } else { 1.0 };
