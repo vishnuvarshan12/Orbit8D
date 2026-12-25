@@ -1,8 +1,8 @@
 [package]
 name = "orbit8d"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
-description = "Real-time Windows system audio to 8D spatial audio converter with reverb and Dynamic 8D"
+description = "Real-time Windows system audio to 8D spatial audio converter with reverb, Dynamic 8D, Spotify controls, themes, and presets"
 
 [dependencies]
 cpal = "0.18.2"
@@ -12,6 +12,9 @@ ringbuf = "0.5.2"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Media_Control",
     "Win32_Devices_FunctionDiscovery",
     "Win32_Foundation",
     "Win32_Media_Audio",
