@@ -2,63 +2,49 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,45:0284c7,100:7c3aed&height=220&section=header&text=Orbit8D&fontSize=72&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Vibecoded%20with%20Gemini%20Helium&descAlignY=64&descSize=22&descColor=e0f2fe" alt="Orbit8D Banner - Vibecoded with Gemini Helium" width="100%" />
 
-<a href="https://github.com/vishnuvarshan12/Orbit8D"> <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2600&pause=900&color=38D2FF&center=true&vCenter=true&width=680&lines=Real-time+Windows+system+audio+to+8D+spatial+audio;Dynamic+8D+with+beat-reactive+shift+speed+%26+drop+flips;Spotify+%2F+Now+Playing+controls+with+zero+API+keys;5+built-in+themes+%E2%80%A2+Custom+presets+%E2%80%A2+Auto-saved+settings" alt="Typing animation" /> </a>
+<br />
 
-<p> <img src="https://img.shields.io/badge/Release-v0.3.0-7c3aed?style=for-the-badge" alt="Release v0.3.0" /> <img src="https://img.shields.io/badge/Vibecoded%20with-Gemini%20Helium-ec4899?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Vibecoded with Gemini Helium" /> <img src="https://img.shields.io/badge/Rust-1.95%2B-ea580c?style=for-the-badge&logo=rust&logoColor=white" alt="Rust 1.95+" /> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0284c7?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11" /> <img src="https://img.shields.io/badge/GUI-egui%20%2F%20eframe-10b981?style=for-the-badge" alt="egui / eframe" /> </p>
+<a href="https://github.com/vishnuvarshan12/Orbit8D"> <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2600&pause=900&color=38D2FF&center=true&vCenter=true&width=680&lines=Real-time+Windows+system+audio+to+8D+spatial+audio;Dynamic+8D+with+beat-reactive+shift+speed+%26+drop+flips;Spotify+%2F+Now+Playing+controls+with+zero+API+keys;5+built-in+themes+%E2%80%A2+Custom+presets+%E2%80%A2+Auto-saved+settings" alt="Orbit8D Animated Tagline" /> </a>
 
 <br />
 
-<img width="482" height="852" alt="Orbit8D Screenshot" src="https://github.com/user-attachments/assets/dbf72840-8839-4780-8d3c-ceb18be5bc5d" />
+<img src="https://img.shields.io/badge/Release-v0.3.0-7c3aed?style=for-the-badge" alt="Release v0.3.0" /> <img src="https://img.shields.io/badge/Vibecoded%20with-Gemini%20Helium-ec4899?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Vibecoded with Gemini Helium" /> <img src="https://img.shields.io/badge/Rust-1.95%2B-ea580c?style=for-the-badge&logo=rust&logoColor=white" alt="Rust 1.95+" /> <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0284c7?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11" /> <img src="https://img.shields.io/badge/GUI-egui%20%2F%20eframe-10b981?style=for-the-badge" alt="egui / eframe" />
+
+<br /><br />
+
+<img width="482" height="852" alt="Orbit8D App Screenshot" src="https://github.com/user-attachments/assets/dbf72840-8839-4780-8d3c-ceb18be5bc5d" />
 
 </div>
 
 ✨ Features
 
-Feature
+🎧 Audio & 8D DSP Engine
 
-Details
+Real-Time 8D Spatialization: Equal-power circular panning, Interaural Time Difference (ITD) fractional delay (~0.55 ms), and far-ear/rear head-shadow low-pass filtering for true around-the-head movement.
 
-🎧 Real-Time 8D DSP
+Built-In Stereo Reverb: Zero-dependency Schroeder/Freeverb-style reverb with live Reverbance (wet/dry) and Room Size (decay tail) sliders.
 
-Equal-power circular panning, Interaural Time Difference (ITD) fractional delay (~0.55 ms), and far-ear/rear head-shadow low-pass filtering for true around-the-head immersion.
+Dynamic 8D: Real-time RMS energy and bass (<140 Hz) onset tracking with an independent Dynamic Shift Speed toggle, Speed Reactivity slider (0%–150%), live × speed readout, and optional Auto-flip on heavy drops.
 
-🌊 Stereo Reverb
+Low-Latency Presets: Switch between Ultra-Low (256-frame buffer / ~5 ms prefill), Balanced (512 frames / ~10 ms prefill), and Safe (OS default) with tight drift capping.
 
-Built-in zero-dependency Schroeder/Freeverb-style reverb with live Reverbance (wet/dry) and Room Size (tail) controls.
+🔄 Windows Integration & UI
 
-⚡ Dynamic 8D
+FxSound-Style Auto-Routing: Automatically switches Windows' default playback device (eConsole, eMultimedia, eCommunications) to CABLE Input when you press Start 8D, and restores your real headphones on Stop or exit.
 
-Real-time RMS energy and bass (<140 Hz) onset tracking with an independent Dynamic Shift Speed toggle, Speed Reactivity slider (0%–150%), live × speed readout, and optional Auto-flip on heavy drops.
+Spotify / Now Playing Bar: Uses Windows SMTC to display track title, artist, and source app (prioritizing Spotify, with fallback to YouTube, Apple Music, etc.) with Prev / Play-Pause / Next controls—no API keys or login required.
 
-🔄 FxSound-Style Auto-Routing
+Hideable Panels: Toggle both the Audio Devices card (Devices) and Now Playing bar (♫) from the top header for a clean, compact player view.
 
-Auto-switches Windows' default playback device (eConsole, eMultimedia, eCommunications) to CABLE Input when you press Start 8D, and automatically restores your real headphones on Stop or exit.
+5 Built-In Themes: Switch live between Cyber Cyan, Midnight Violet, Spotify Green, Sunset Ember, and Nord Frost.
 
-♫ Spotify / Now Playing Bar
-
-Uses Windows SMTC to display track title, artist, and source app (prioritizing Spotify, with fallback to YouTube, Apple Music, etc.) with Prev / Play-Pause / Next controls—no API keys or OAuth needed. Hide anytime via ♫.
-
-🎨 5 Built-In Themes
-
-Switch live between Cyber Cyan, Midnight Violet, Spotify Green, Sunset Ember, and Nord Frost.
-
-💾 Presets & Auto-Save
-
-5 built-in presets plus custom preset saving/deletion (%APPDATA%\Orbit8D\presets.ini). All sliders, theme, panel visibility, devices, and latency mode auto-save on exit (%APPDATA%\Orbit8D\settings.ini).
-
-👁️ Hideable Panels
-
-Toggle both Now Playing (♫) and Audio Devices (Devices) in the header for a clean, minimalist player layout.
-
-🚀 Low-Latency Presets
-
-Switch between Ultra-Low (256-frame buffer / ~5 ms prefill), Balanced (512 frames / ~10 ms prefill), and Safe (OS default) with tight drift capping.
+Presets & Auto-Save: 5 curated presets plus custom preset saving/deletion (%APPDATA%\Orbit8D\presets.ini). All sliders, theme, panel visibility, devices, and latency mode auto-save on exit (%APPDATA%\Orbit8D\settings.ini).
 
 🔀 How It Works (FxSound-Style Routing)
 
 Apps like FxSound install a signed Windows kernel virtual audio driver so they can appear as a fake speaker and reroute audio to your headphones. Writing and EV-signing a kernel WDM driver requires an expensive certificate.
 
-Instead, Orbit8D reproduces the exact same zero-feedback pipeline cleanly in pure Rust with a free signed virtual cable (VB-CABLE) and automatic default-output switching via IPolicyConfig:
+Instead, Orbit8D reproduces the exact same zero-feedback pipeline in pure Rust using a free signed virtual cable (VB-CABLE) and automatic default-output switching via IPolicyConfig:
 
 flowchart LR
     A["Spotify / YouTube / Games"] --> B["CABLE Input (Virtual Speaker)"]
@@ -66,34 +52,34 @@ flowchart LR
     C --> D["Orbit8D DSP (8D + ITD + Reverb + Dynamic 8D)"]
     D --> E["Your Headphones / Speakers"]
 
-Under the hood, a lock-free ringbuf SPSC buffer and AtomicParams keep the audio callback completely wait-free while the egui UI runs smoothly at 60 fps.
+Under the hood, a lock-free ringbuf SPSC buffer and AtomicParams keep the audio callback completely wait-free while the egui interface renders smoothly at 60 fps.
 
 🚀 Quick Setup (Windows)
 
-Option A — Ready-to-Run Release
+Option 1 — Ready-to-Run Release
 
 Download orbit8d.exe (or the release .zip with setup_virtual_cable.ps1) from Releases.
 
-Run orbit8d.exe on Windows 10 / 11.
+Launch orbit8d.exe on Windows 10 / 11.
 
-If VB-CABLE isn't installed yet, click Install Virtual Speaker inside the app (or install it from VB-Audio) and reboot if prompted, then click Refresh.
+One-time driver setup: If VB-CABLE isn't installed yet, click Install Virtual Speaker inside the app (reboot if Windows asks), then click Refresh.
 
-Put on headphones, press Start 8D, and play music!
+Listen: Put on headphones, press Start 8D, and play music!
 
-Option B — Build From Source
+Option 2 — Build From Source
 
 git clone https://github.com/vishnuvarshan12/Orbit8D.git
 cd Orbit8D
 rustup update
 cargo run --release
 
-Always use headphones or earbuds for the 8D effect — speakers don't preserve Interaural Time Difference (ITD) cues properly.
+Tip: Always use headphones or earbuds for the 8D effect — speakers don't preserve Interaural Time Difference (ITD) cues properly.
 
-🎛️ Controls & Built-In Presets
+🎛️ Controls Reference
 
 Control
 
-What it does
+What It Does
 
 Shift Speed (Orbit)
 
@@ -139,13 +125,37 @@ Devices / ♫ toggles
 
 Show or hide the Audio Devices routing card and the Spotify Now Playing bar.
 
-Built-in Presets: Classic 8D • Concert Hall • Bass Drop (Dynamic) • Slow Drift (Chill) • Intense Spin — plus your own saved custom presets.
+💾 Built-In Presets
+
+Preset
+
+Character
+
+Classic 8D
+
+Smooth 8.0 s orbit, balanced reverb (32%), natural Dynamic 8D.
+
+Concert Hall
+
+Wide 12.5 s orbit, lush reverb (56%), big room tail (90%).
+
+Bass Drop (Dynamic)
+
+Punchy 5.5 s orbit, 140% Speed Reactivity, drop-flip enabled.
+
+Slow Drift (Chill)
+
+Hypnotic 16.0 s loop, warm reverb (44%), gentle unidirectional sway.
+
+Intense Spin
+
+Rapid 3.2 s reverse orbit, tight reverb, max 98% 3D depth.
 
 🎨 Themes
 
 Theme
 
-Accent
+Palette
 
 Cyber Cyan
 
@@ -168,8 +178,6 @@ Nord Frost
 #88C0D0 ice blue on cool slate
 
 🗂️ Project Layout
-
-<details> <summary><strong>Click to expand source files</strong></summary>
 
 File
 
@@ -218,8 +226,6 @@ One-click PowerShell helper to download, extract, and launch the signed VB-CABLE
 assets/
 
 App icon (orbit8d.ico, orbit8d.png, and embedded orbit8d_64.rgba)
-
-</details>
 
 📝 Notes & Troubleshooting
 
