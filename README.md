@@ -2,6 +2,8 @@
 
 A lightweight Windows desktop app written in **Rust** that converts system audio into real-time **8D spatial audio** with reverb, shift speed, and beat-reactive **Dynamic 8D** modulation.
 
+<img width="482" height="852" alt="image" src="https://github.com/user-attachments/assets/dbf72840-8839-4780-8d3c-ceb18be5bc5d" />
+
 ## How It Works (FxSound-Style Routing)
 
 Apps like FxSound install a signed Windows kernel virtual audio driver so they can appear as a fake speaker and reroute audio to your headphones. Writing and signing a kernel WDM driver from scratch requires an EV code-signing certificate.
