@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbit8D — Real-Time 8D Spatial Audio for Windows</title>
+  <meta name="description" content="Convert any Windows system audio into real-time 8D spatial audio with reverb, Dynamic 8D shift speed, Spotify controls, themes, and presets. Written in Rust." />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-alt: #10141d;
+      --card: rgba(19, 23, 34, 0.78);
+      --card-solid: #131722;
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #eef4fc;
+      --muted: #93a3bc;
+      --accent: #38d2ff;
+      --accent-2: #8b5cf6;
+      --accent-btn: #1494c4;
+      --accent-glow: rgba(56, 210, 255, 0.24);
+      --radius: 16px;
+    }
+
+    [data-theme="violet"] {
+      --bg: #0d0a18;
+      --bg-alt: #130e24;
+      --card: rgba(25, 19, 42, 0.78);
+      --card-solid: #19132a;
+      --border: rgba(192, 132, 252, 0.18);
+      --text: #f3ecff;
+      --muted: #a293bf;
+      --accent: #c084fc;
+      --accent-2: #ec4899;
+      --accent-btn: #7c3aed;
+      --accent-glow: rgba(192, 132, 252, 0.26);
+    }
+
+    [data-theme="spotify"] {
+      --bg: #0b0d0c;
+      --bg-alt: #101412;
+      --card: rgba(20, 26, 22, 0.80);
+      --card-solid: #141a16;
+      --border: rgba(30, 215, 96, 0.16);
+      --text: #ecf8f0;
+      --muted: #8ea596;
+      --accent: #1ed760;
+      --accent-2: #0ea5e9;
+      --accent-btn: #16a34a;
+      --accent-glow: rgba(30, 215, 96, 0.24);
+    }
+
+    [data-theme="ember"] {
+      --bg: #140c0d;
+      --bg-alt: #1c1214;
+      --card: rgba(32, 21, 23, 0.80);
+      --card-solid: #201517;
+      --border: rgba(255, 138, 76, 0.18);
+      --text: #fdf0ea;
+      --muted: #b8968d;
+      --accent: #ff8a4c;
+      --accent-2: #f43f5e;
+      --accent-btn: #d95e2a;
+      --accent-glow: rgba(255, 138, 76, 0.26);
+    }
+
+    [data-theme="nord"] {
+      --bg: #1c222c;
+      --bg-alt: #222936;
+      --card: rgba(38, 46, 60, 0.80);
+      --card-solid: #262e3c;
+      --border: rgba(136, 192, 208, 0.2);
+      --text: #eceff4;
+      --muted: #a6b4ca;
+      --accent: #88c0d0;
+      --accent-2: #81a1c1;
+      --accent-btn: #5e81ac;
+      --accent-glow: rgba(136, 192, 208, 0.24);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    /* Ambient animated background orbs */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .ambient::before, .ambient::after {
+      content: "";
+      position: absolute;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.24;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+    .ambient::before {
+      top: -180px;
+      left: -120px;
+      background: var(--accent);
+    }
+    .ambient::after {
+      bottom: -200px;
+      right: -120px;
+      background: var(--accent-2);
+      animation-delay: -8s;
+    }
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(80px, 50px) scale(1.12); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(11, 14, 20, 0.58);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 64px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.92rem;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    select.theme-select {
+      background: var(--card-solid);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-btn), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 8px 28px var(--accent-glow);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 32px var(--accent-glow); }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-sm { padding: 7px 13px; font-size: 0.85rem; border-radius: 10px; }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 48px;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 210, 255, 0.08);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+    h1 {
+      font-size: clamp(2.35rem, 5vw, 3.6rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+    .grad-text {
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 540px;
+      margin-bottom: 26px;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* Interactive Demo Card */
+    .demo-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .demo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .demo-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .canvas-wrap {
+      position: relative;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      height: 240px;
+      margin-bottom: 14px;
+    }
+    #radarCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud {
+      position: absolute;
+      top: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .hud-left { left: 12px; }
+    .hud-right { right: 12px; color: var(--accent); font-weight: 600; }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chip.active {
+      background: var(--accent-btn);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 112px 1fr 48px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+      font-size: 0.82rem;
+    }
+    .control-row label { color: var(--muted); }
+    .control-row span {
+      text-align: right;
+      font-family: ui-monospace, monospace;
+      color: var(--text);
+      font-size: 0.78rem;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+    .demo-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .toggle-label input { accent-color: var(--accent); cursor: pointer; }
+
+    /* Sections */
+    section { padding: 56px 0; }
+    .sec-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 36px;
+    }
+    .sec-head h2 {
+      font-size: clamp(1.65rem, 3.2vw, 2.25rem);
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .sec-head p { color: var(--muted); font-size: 0.98rem; }
+
+    /* Feature grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      background: rgba(56, 210, 255, 0.1);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .card h3 { font-size: 1.02rem; margin-bottom: 6px; }
+    .card p { font-size: 0.89rem; color: var(--muted); }
+
+    /* Audio Flow */
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .flow-node {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .flow-node strong { display: block; font-size: 0.92rem; margin-bottom: 3px; }
+    .flow-node span { font-size: 0.78rem; color: var(--muted); }
+    .flow-node.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 26px var(--accent-glow);
+    }
+    .flow-arrow {
+      color: var(--accent);
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-align: center;
+      animation: arrowPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes arrowPulse {
+      0%, 100% { opacity: 0.45; transform: translateX(0); }
+      50% { opacity: 1; transform: translateX(3px); }
+    }
+
+    /* Setup steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .step-num {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.84rem;
+      background: linear-gradient(135deg, var(--accent-btn), var(--accent-2));
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    .code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88rem;
+      overflow-x: auto;
+    }
+    .code-box code { color: var(--accent); white-space: nowrap; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 42px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a { color: var(--muted); text-decoration: none; }
+    .footer-links a:hover { color: var(--text); }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 42px; }
+      .grid-3, .steps { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); animation: none; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body data-theme="cyan">
+  <div class="ambient"></div>
+
+  <header>
+    <div class="container nav">
+      <a href="#top" class="brand">
+        <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="#0d111a" stroke="var(--accent)" stroke-width="2.5"/>
+          <circle cx="32" cy="32" r="20" stroke="var(--accent)" stroke-opacity="0.7" stroke-width="2.5"/>
+          <path d="M22 33C22 26.5 26.5 22 32 22C37.5 22 42 26.5 42 33" stroke="#e2eefc" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="19" y="30" width="5" height="10" rx="2.5" fill="var(--accent)"/>
+          <rect x="40" y="30" width="5" height="10" rx="2.5" fill="var(--accent-2)"/>
+          <circle cx="46" cy="18" r="4.5" fill="var(--accent)"/>
+          <circle cx="46" cy="18" r="2" fill="#fff"/>
+        </svg>
+        <span>Orbit8D</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#routing">How It Works</a>
+        <a href="#setup">Setup</a>
+        <a href="https://github.com/vishnuvarshan12/Orbit8D" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-actions">
+        <select id="themeSelect" class="theme-select" aria-label="Theme switcher">
+          <option value="cyan">Cyber Cyan</option>
+          <option value="violet">Midnight Violet</option>
+          <option value="spotify">Spotify Green</option>
+          <option value="ember">Sunset Ember</option>
+          <option value="nord">Nord Frost</option>
+        </select>
+        <a class="btn btn-primary btn-sm" href="https://github.com/vishnuvarshan12/Orbit8D/releases/latest" target="_blank" rel="noopener">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="pill">
+          <span class="dot"></span>
+          <span>v0.3.0 &bull; Vibecoded with Gemini Helium</span>
+        </div>
+        <h1>Hear your music <span class="grad-text">orbit around you</span> in real time.</h1>
+        <p>
+          Orbit8D is a lightweight Windows app built in <strong>Rust</strong> that turns Spotify, YouTube, and games into immersive 8D spatial audio—with stereo reverb, beat-reactive Dynamic 8D, FxSound-style auto-routing, themes, and custom presets.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/vishnuvarshan12/Orbit8D/releases/latest" target="_blank" rel="noopener">Download for Windows</a>
+          <a class="btn btn-secondary" href="https://github.com/vishnuvarshan12/Orbit8D" target="_blank" rel="noopener">View Source on GitHub</a>
+        </div>
+        <div class="meta-row">
+          <span>&#9889; Rust + egui + cpal</span>
+          <span>&#127911; Best with headphones</span>
+          <span>&#128260; Auto-restores output on exit</span>
+        </div>
+      </div>
+
+      <!-- Interactive Live 8D Demo Card -->
+      <div class="demo-card" id="demo">
+        <div class="demo-header">
+          <div class="demo-title">
+            <span class="dot" id="demoStatusDot"></span>
+            <span>Live 8D Preview Simulator</span>
+          </div>
+          <button id="audioToggleBtn" class="btn btn-primary btn-sm" type="button">Play 8D Audio</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="radarCanvas"></canvas>
+          <div class="hud hud-left" id="degHud">0&deg;</div>
+          <div class="hud hud-right" id="speedHud">1.00&times;</div>
+        </div>
+
+        <div class="preset-chips" id="presetChips">
+          <button class="chip active" type="button" data-preset="classic">Classic 8D</button>
+          <button class="chip" type="button" data-preset="concert">Concert Hall</button>
+          <button class="chip" type="button" data-preset="bass">Bass Drop</button>
+          <button class="chip" type="button" data-preset="chill">Slow Drift</button>
+          <button class="chip" type="button" data-preset="intense">Intense Spin</button>
+        </div>
+
+        <div class="control-row">
+          <label for="speedSlider">Shift Speed</label>
+          <input id="speedSlider" type="range" min="2" max="20" step="0.5" value="8" />
+          <span id="speedVal">8.0s</span>
+        </div>
+        <div class="control-row">
+          <label for="reverbSlider">Reverbance</label>
+          <input id="reverbSlider" type="range" min="0" max="100" step="1" value="32" />
+          <span id="reverbVal">32%</span>
+        </div>
+        <div class="control-row">
+          <label for="depthSlider">3D Depth</label>
+          <input id="depthSlider" type="range" min="0" max="100" step="1" value="75" />
+          <span id="depthVal">75%</span>
+        </div>
+
+        <div class="demo-footer">
+          <label class="toggle-label">
+            <input id="dynamicToggle" type="checkbox" checked />
+            <span>Dynamic 8D (beat speed)</span>
+          </label>
+          <label class="toggle-label">
+            <input id="reverseToggle" type="checkbox" />
+            <span>Reverse direction</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <div class="sec-head">
+        <h2>Everything you need for live 8D audio</h2>
+        <p>Zero-allocation Rust DSP paired with a clean, customizable desktop player.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-icon">&#127911;</div>
+          <h3>True 3D Spatialization</h3>
+          <p>Equal-power circular panning, Interaural Time Difference (ITD) fractional delay (~0.55 ms), and far-ear/rear head-shadow low-pass filtering.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">&#127754;</div>
+          <h3>Stereo Reverb Engine</h3>
+          <p>Built-in Schroeder/Freeverb-style reverb with live Reverbance (wet/dry) and Room Size (tail decay) sliders plus soft-clip limiting.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">&#9889;</div>
+          <h3>Dynamic 8D</h3>
+          <p>Reacts to RMS energy and bass hits (&lt;140 Hz) to modulate shift speed, swell reverb, and optionally auto-flip direction on heavy drops.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">&#128260;</div>
+          <h3>FxSound-Style Auto-Routing</h3>
+          <p>Switches Windows default output to CABLE Input on Start 8D and restores your real headphones automatically on Stop or close.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">&#9835;</div>
+          <h3>Spotify / Now Playing</h3>
+          <p>Native Windows SMTC integration displays track title, artist, and Prev / Play-Pause / Next controls—no API keys or login required.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">&#127912;</div>
+          <h3>Themes, Presets &amp; Auto-Save</h3>
+          <p>5 built-in themes, custom saved presets, hideable Devices &amp; Now Playing panels, and automatic settings persistence on exit.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="routing">
+      <div class="sec-head">
+        <h2>How FxSound-style routing works</h2>
+        <p>Zero feedback loops, zero double audio, and no kernel EV code-signing cert needed.</p>
+      </div>
+      <div class="flow">
+        <div class="flow-node">
+          <strong>Your Apps</strong>
+          <span>Spotify &bull; YouTube &bull; Games</span>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <strong>CABLE Input</strong>
+          <span>Silent virtual speaker</span>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node highlight">
+          <strong>Orbit8D Engine</strong>
+          <span>8D + ITD + Reverb + Dynamic 8D</span>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <strong>Your Headphones</strong>
+          <span>Low-latency stereo out</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Setup -->
+    <section id="setup">
+      <div class="sec-head">
+        <h2>Up and running in 60 seconds</h2>
+        <p>Works on Windows 10 &amp; 11 with a one-time free signed VB-CABLE install.</p>
+      </div>
+      <div class="steps">
+        <div class="card">
+          <span class="step-num">1</span>
+          <h3>Grab Orbit8D</h3>
+          <p>Download <strong>orbit8d.exe</strong> from GitHub Releases or compile it locally with Cargo (Rust 1.95+).</p>
+        </div>
+        <div class="card">
+          <span class="step-num">2</span>
+          <h3>Install Virtual Speaker</h3>
+          <p>Click <strong>Install Virtual Speaker</strong> inside Orbit8D once to install the free VB-CABLE driver, then hit <strong>Refresh</strong>.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">3</span>
+          <h3>Press Start 8D</h3>
+          <p>Put on headphones, hit <strong>Start 8D</strong>, and pick a preset—Windows switches automatically and restores on Stop.</p>
+        </div>
+      </div>
+      <div class="code-box">
+        <code id="buildCmd">git clone https://github.com/vishnuvarshan12/Orbit8D.git &amp;&amp; cd Orbit8D &amp;&amp; cargo run --release</code>
+        <button id="copyBtn" class="btn btn-secondary btn-sm" type="button">Copy</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>Orbit8D &bull; Built in Rust for Windows &bull; <strong>Vibecoded with Gemini Helium</strong></div>
+      <div class="footer-links">
+        <a href="https://github.com/vishnuvarshan12/Orbit8D" target="_blank" rel="noopener">Repository</a>
+        <a href="https://github.com/vishnuvarshan12/Orbit8D/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="#demo">Live Demo</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        classic: { speed: 8.0, reverb: 32, depth: 75, dynamic: true, reverse: false },
+        concert: { speed: 12.5, reverb: 56, depth: 85, dynamic: true, reverse: false },
+        bass:    { speed: 5.5, reverb: 28, depth: 90, dynamic: true, reverse: false },
+        chill:   { speed: 16.0, reverb: 44, depth: 65, dynamic: true, reverse: false },
+        intense: { speed: 3.2, reverb: 22, depth: 98, dynamic: true, reverse: true }
+      };
+
+      // Theme switcher
+      const themeSelect = document.getElementById('themeSelect');
+      try {
+        const savedTheme = localStorage.getItem('orbit8d_site_theme');
+        if (savedTheme) {
+          document.body.setAttribute('data-theme', savedTheme);
+          themeSelect.value = savedTheme;
+        }
+      } catch (e) {}
+
+      themeSelect.addEventListener('change', () => {
+        const val = themeSelect.value;
+        document.body.setAttribute('data-theme', val);
+        try { localStorage.setItem('orbit8d_site_theme', val); } catch (e) {}
+      });
+
+      // Controls
+      const speedSlider = document.getElementById('speedSlider');
+      const reverbSlider = document.getElementById('reverbSlider');
+      const depthSlider = document.getElementById('depthSlider');
+      const dynamicToggle = document.getElementById('dynamicToggle');
+      const reverseToggle = document.getElementById('reverseToggle');
+      const speedVal = document.getElementById('speedVal');
+      const reverbVal = document.getElementById('reverbVal');
+      const depthVal = document.getElementById('depthVal');
+      const degHud = document.getElementById('degHud');
+      const speedHud = document.getElementById('speedHud');
+      const presetChips = document.querySelectorAll('#presetChips .chip');
+
+      function updateLabels() {
+        speedVal.textContent = Number(speedSlider.value).toFixed(1) + 's';
+        reverbVal.textContent = reverbSlider.value + '%';
+        depthVal.textContent = depthSlider.value + '%';
+      }
+      function clearActivePreset() {
+        presetChips.forEach(c => c.classList.remove('active'));
+      }
+      [speedSlider, reverbSlider, depthSlider].forEach(el => {
+        el.addEventListener('input', () => { clearActivePreset(); updateLabels(); updateAudioParams(); });
+      });
+      [dynamicToggle, reverseToggle].forEach(el => {
+        el.addEventListener('change', () => { clearActivePreset(); updateAudioParams(); });
+      });
+
+      presetChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          const p = PRESETS[chip.dataset.preset];
+          if (!p) return;
+          presetChips.forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          speedSlider.value = p.speed;
+          reverbSlider.value = p.reverb;
+          depthSlider.value = p.depth;
+          dynamicToggle.checked = p.dynamic;
+          reverseToggle.checked = p.reverse;
+          updateLabels();
+          updateAudioParams();
+        });
+      });
+
+      // Copy command
+      const copyBtn = document.getElementById('copyBtn');
+      const buildCmd = document.getElementById('buildCmd');
+      copyBtn.addEventListener('click', () => {
+        const text = buildCmd.textContent;
+        const done = () => {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1400);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      });
+      function fallbackCopy(text, cb) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        cb();
+      }
+
+      // Live Web Audio API 8D Demo Synth
+      let audioCtx = null;
+      let masterGain = null;
+      let panner = null;
+      let lpLeft = null, lpRight = null;
+      let wetGain = null, dryGain = null;
+      let audioPlaying = false;
+      const audioToggleBtn = document.getElementById('audioToggleBtn');
+
+      function createImpulse(ctx, seconds) {
+        const rate = ctx.sampleRate;
+        const len = Math.floor(rate * seconds);
+        const impulse = ctx.createBuffer(2, len, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+          }
+        }
+        return impulse;
+      }
+
+      function startAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        const now = audioCtx.currentTime;
+
+        const sum = audioCtx.createGain();
+        sum.gain.value = 0.22;
+
+        // Warm ambient chord pad (Fmaj7)
+        [174.61, 220.0, 261.63, 329.63].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+          osc.frequency.value = freq;
+          osc.detune.value = (idx - 1.5) * 4;
+          const g = audioCtx.createGain();
+          g.gain.value = idx === 0 ? 0.38 : 0.22;
+          osc.connect(g);
+          g.connect(sum);
+          osc.start(now);
+        });
+
+        panner = audioCtx.createStereoPanner();
+        lpLeft = audioCtx.createBiquadFilter();
+        lpLeft.type = 'lowpass';
+        lpLeft.frequency.value = 14000;
+
+        const reverb = audioCtx.createConvolver();
+        reverb.buffer = createImpulse(audioCtx, 2.4);
+
+        dryGain = audioCtx.createGain();
+        wetGain = audioCtx.createGain();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.001, now);
+        masterGain.gain.linearRampToValueAtTime(0.85, now + 0.35);
+
+        sum.connect(lpLeft);
+        lpLeft.connect(panner);
+        panner.connect(dryGain);
+        panner.connect(reverb);
+        reverb.connect(wetGain);
+        dryGain.connect(masterGain);
+        wetGain.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        audioPlaying = true;
+        audioToggleBtn.textContent = 'Stop Audio';
+        updateAudioParams();
+      }
+
+      function stopAudio() {
+        if (audioCtx) {
+          audioCtx.close().catch(() => {});
+          audioCtx = null;
+        }
+        panner = null;
+        lpLeft = null;
+        wetGain = null;
+        dryGain = null;
+        audioPlaying = false;
+        audioToggleBtn.textContent = 'Play 8D Audio';
+      }
+
+      function updateAudioParams() {
+        if (!audioCtx || !wetGain || !dryGain) return;
+        const mix = Number(reverbSlider.value) / 100;
+        wetGain.gain.value = mix * 0.9;
+        dryGain.gain.value = 1 - mix * 0.35;
+      }
+
+      audioToggleBtn.addEventListener('click', () => {
+        if (audioPlaying) stopAudio();
+        else startAudio();
+      });
+
+      // Live Radar Canvas Animation
+      const canvas = document.getElementById('radarCanvas');
+      const ctx2d = canvas.getContext('2d');
+      let angle = 0;
+      let lastTime = performance.now();
+      let animId = null;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawRadar(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const w = canvas.parentElement.clientWidth;
+        const h = canvas.parentElement.clientHeight;
+        const cx = w / 2;
+        const cy = h / 2;
+        const r = Math.min(w, h) * 0.34;
+
+        const styles = getComputedStyle(document.body);
+        const accent = styles.getPropertyValue('--accent').trim() || '#38d2ff';
+        const muted = styles.getPropertyValue('--muted').trim() || '#93a3bc';
+
+        const baseSec = Number(speedSlider.value);
+        const depth = Number(depthSlider.value) / 100;
+        const dir = reverseToggle.checked ? -1 : 1;
+
+        // Simulated gentle beat pulse for Dynamic 8D
+        const beat = Math.pow(Math.max(0, Math.sin(now * 0.0042)), 4);
+        const speedMult = dynamicToggle.checked ? (0.85 + beat * 1.15) : 1.0;
+
+        angle = (angle + dir * (Math.PI * 2 / baseSec) * speedMult * dt + Math.PI * 2) % (Math.PI * 2);
+
+        // Update Web Audio spatial panning & head-shadow filter
+        if (audioPlaying && panner && lpLeft) {
+          const pan = Math.sin(angle);
+          const frontBack = Math.cos(angle);
+          panner.pan.value = pan * (0.35 + 0.65 * depth);
+          const rearDarken = ((1 - frontBack) * 0.5) * depth;
+          lpLeft.frequency.value = Math.max(1800, 16000 - rearDarken * 11000 - Math.abs(pan) * 2800 * depth);
+        }
+
+        ctx2d.clearRect(0, 0, w, h);
+
+        // Rings
+        ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        ctx2d.lineWidth = 1.2;
+        ctx2d.beginPath(); ctx2d.arc(cx, cy, r, 0, Math.PI * 2); ctx2d.stroke();
+
+        ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        ctx2d.beginPath(); ctx2d.arc(cx, cy, r * 0.55, 0, Math.PI * 2); ctx2d.stroke();
+
+        // Crosshair labels
+        ctx2d.fillStyle = muted;
+        ctx2d.font = '600 10px Inter, sans-serif';
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+        ctx2d.fillText('FRONT', cx, cy - r - 14);
+        ctx2d.fillText('BACK', cx, cy + r + 14);
+        ctx2d.fillText('L', cx - r - 16, cy);
+        ctx2d.fillText('R', cx + r + 16, cy);
+
+        // Center listener head + headphones
+        ctx2d.fillStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx2d.beginPath(); ctx2d.arc(cx, cy, 14, 0, Math.PI * 2); ctx2d.fill();
+        ctx2d.fillStyle = accent;
+        ctx2d.fillRect(cx - 17, cy - 6, 4.5, 12);
+        ctx2d.fillRect(cx + 12.5, cy - 6, 4.5, 12);
+
+        // Orbit trail
+        for (let i = 10; i >= 1; i--) {
+          const a = angle - dir * i * 0.11;
+          const px = cx + Math.sin(a) * r;
+          const py = cy - Math.cos(a) * r;
+          ctx2d.globalAlpha = ((11 - i) / 11) * 0.45;
+          ctx2d.fillStyle = accent;
+          ctx2d.beginPath();
+          ctx2d.arc(px, py, 2.8 + (11 - i) * 0.35, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
+        ctx2d.globalAlpha = 1;
+
+        // Orb + beam
+        const ox = cx + Math.sin(angle) * r;
+        const oy = cy - Math.cos(angle) * r;
+        const orbR = 7 + (dynamicToggle.checked ? beat * 5.5 : 0);
+
+        ctx2d.strokeStyle = accent;
+        ctx2d.globalAlpha = 0.28;
+        ctx2d.lineWidth = 1.5;
+        ctx2d.beginPath(); ctx2d.moveTo(cx, cy); ctx2d.lineTo(ox, oy); ctx2d.stroke();
+
+        ctx2d.globalAlpha = 0.24;
+        ctx2d.fillStyle = accent;
+        ctx2d.beginPath(); ctx2d.arc(ox, oy, orbR + 9, 0, Math.PI * 2); ctx2d.fill();
+
+        ctx2d.globalAlpha = 1;
+        ctx2d.beginPath(); ctx2d.arc(ox, oy, orbR, 0, Math.PI * 2); ctx2d.fill();
+
+        ctx2d.fillStyle = '#fff';
+        ctx2d.beginPath(); ctx2d.arc(ox, oy, Math.max(2.5, orbR * 0.4), 0, Math.PI * 2); ctx2d.fill();
+
+        degHud.textContent = Math.round((angle * 180) / Math.PI) + '\u00B0';
+        speedHud.textContent = speedMult.toFixed(2) + '\u00D7';
+
+        animId = requestAnimationFrame(drawRadar);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        updateLabels();
+        resizeCanvas();
+        if (animId) cancelAnimationFrame(animId);
+        lastTime = performance.now();
+        animId = requestAnimationFrame(drawRadar);
+      });
+    })();
+  </script>
+</body>
+</html>
