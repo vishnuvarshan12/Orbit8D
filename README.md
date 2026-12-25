@@ -18,7 +18,14 @@
 
 <br /><br />
 
-<img width="482" height="852" alt="Orbit8D App Screenshot" src="https://github.com/user-attachments/assets/dbf72840-8839-4780-8d3c-ceb18be5bc5d" />
+<div align="center">
+
+<a href="https://vishnuvarshan12.github.io/Orbit8D/#demo">
+  <img src="assets/orbit8d_demo.svg" alt="Orbit8D Live Demo Animation" width="100%" />
+</a>
+
+</div>
+
 
 </div>
 
