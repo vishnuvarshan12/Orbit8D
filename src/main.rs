@@ -39,6 +39,7 @@ struct Orbit8dApp {
     // Themes & Now Playing (Spotify / Windows SMTC)
     theme: ThemeId,
     show_now_playing: bool,
+    show_devices: bool,
     media: MediaController,
 
     // Presets
@@ -119,6 +120,7 @@ impl Orbit8dApp {
             saved_default_output_id: None,
             theme: saved.theme,
             show_now_playing: saved.show_now_playing,
+            show_devices: saved.show_devices,
             media,
             presets,
             active_preset: saved.active_preset,
@@ -146,6 +148,7 @@ impl Orbit8dApp {
         save_settings(&SavedSettings {
             theme: self.theme,
             show_now_playing: self.show_now_playing,
+            show_devices: self.show_devices,
             selected_input: self.selected_input.clone(),
             selected_output: self.selected_output.clone(),
             latency_mode: self.latency_mode,
@@ -687,6 +690,7 @@ impl eframe::App for Orbit8dApp {
                                 .color(color),
                         );
 
+                        ui.toggle_value(&mut self.show_devices, "Devices");
                         ui.toggle_value(&mut self.show_now_playing, "♫");
 
                         egui::ComboBox::from_id_salt("theme_picker")
@@ -741,7 +745,8 @@ impl eframe::App for Orbit8dApp {
                         });
                 }
 
-                // Audio Routing Card
+                // Audio Routing Card (hideable via 'Devices' toggle in header)
+                if self.show_devices {
                 egui::Frame::group(ui.style())
                     .fill(pal.card)
                     .stroke(Stroke::new(1.0, pal.card_border))
@@ -837,6 +842,33 @@ impl eframe::App for Orbit8dApp {
                             );
                         });
                     });
+
+                } else {
+                    let running = self.engine.is_some();
+                    ui.horizontal(|ui| {
+                        let btn_label = if running { "Stop" } else { "Start 8D" };
+                        let btn_color = if running {
+                            Color32::from_rgb(200, 68, 76)
+                        } else {
+                            pal.accent_btn
+                        };
+                        let start_btn = egui::Button::new(
+                            egui::RichText::new(btn_label).strong().color(Color32::WHITE),
+                        )
+                        .fill(btn_color)
+                        .min_size(Vec2::new(110.0, 28.0));
+
+                        if ui.add(start_btn).clicked() {
+                            self.toggle_engine();
+                        }
+
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.toggle_value(&mut self.bypass, "Bypass (A/B)").changed() {
+                                self.sync_params();
+                            }
+                        });
+                    });
+                }
 
                 // Live 2D Orbit Visualizer
                 self.draw_orbit_visualizer(ui, pal);

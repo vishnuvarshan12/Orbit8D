@@ -8,6 +8,7 @@ use crate::theme::ThemeId;
 pub struct SavedSettings {
     pub theme: ThemeId,
     pub show_now_playing: bool,
+    pub show_devices: bool,
     pub selected_input: String,
     pub selected_output: String,
     pub latency_mode: LatencyMode,
@@ -32,6 +33,7 @@ impl Default for SavedSettings {
         Self {
             theme: ThemeId::CyberCyan,
             show_now_playing: true,
+            show_devices: true,
             selected_input: String::new(),
             selected_output: String::new(),
             latency_mode: LatencyMode::UltraLow,
@@ -81,6 +83,7 @@ pub fn load_settings() -> SavedSettings {
         match k {
             "theme" => s.theme = ThemeId::from_key(v),
             "show_now_playing" => s.show_now_playing = v == "true",
+            "show_devices" => s.show_devices = v == "true",
             "selected_input" => s.selected_input = v.to_string(),
             "selected_output" => s.selected_output = v.to_string(),
             "latency_mode" => {
@@ -148,6 +151,7 @@ pub fn save_settings(s: &SavedSettings) {
         "# Orbit8D Settings (saved automatically on exit)\n\
 theme={}\n\
 show_now_playing={}\n\
+show_devices={}\n\
 selected_input={}\n\
 selected_output={}\n\
 latency_mode={}\n\
@@ -166,6 +170,7 @@ dynamic_flip_enabled={}\n\
 dynamic_intensity={:.3}\n",
         s.theme.key(),
         s.show_now_playing,
+        s.show_devices,
         s.selected_input,
         s.selected_output,
         latency_key,
