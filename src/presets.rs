@@ -18,6 +18,155 @@ pub struct DspPreset {
     pub dynamic_intensity: f32,
 }
 
+impl DspPreset {
+    /// Encodes this preset as a compact shareable text string (`ORBIT8D:1:...`).
+    pub fn encode_share_code(&self) -> String {
+        let clean_name = self.name.replace(['|', '\n', '\r'], " ");
+        let raw = format!(
+            "{}|{:.3}|{}|{:.3}|{:.3}|{:.3}|{:.3}|{}|{}|{:.3}|{}|{:.3}",
+            clean_name,
+            self.orbit_seconds,
+            u8::from(self.reverse_direction),
+            self.reverb_mix,
+            self.reverb_size,
+            self.depth_3d,
+            self.output_gain,
+            u8::from(self.dynamic_enabled),
+            u8::from(self.dynamic_speed_enabled),
+            self.dynamic_speed_depth,
+            u8::from(self.dynamic_flip_enabled),
+            self.dynamic_intensity,
+        );
+        format!("ORBIT8D:1:{}", b64url_encode(raw.as_bytes()))
+    }
+
+    /// Decodes a shareable `ORBIT8D:1:...` code back into a custom `DspPreset`.
+    pub fn decode_share_code(code: &str) -> Result<Self, String> {
+        let trimmed = code.trim();
+        let payload = trimmed
+            .strip_prefix("ORBIT8D:1:")
+            .ok_or_else(|| "Code must start with ORBIT8D:1:".to_string())?;
+        let bytes = b64url_decode(payload)?;
+        let raw = String::from_utf8(bytes)
+            .map_err(|_| "Preset code contains invalid UTF-8.".to_string())?;
+        let parts: Vec<&str> = raw.split('|').collect();
+        if parts.len() != 12 {
+            return Err("Invalid preset code format.".to_string());
+        }
+        let parse_f32 = |s: &str| {
+            s.parse::<f32>()
+                .map_err(|_| "Invalid number in preset code.".to_string())
+        };
+        let parse_bool = |s: &str| match s {
+            "1" | "true" => Ok(true),
+            "0" | "false" => Ok(false),
+            _ => Err("Invalid toggle value in preset code.".to_string()),
+        };
+
+        let name = if parts[0].trim().is_empty() {
+            "Imported".to_string()
+        } else {
+            parts[0].trim().to_string()
+        };
+
+        Ok(Self {
+            name,
+            built_in: false,
+            orbit_seconds: parse_f32(parts[1])?.clamp(2.0, 20.0),
+            reverse_direction: parse_bool(parts[2])?,
+            reverb_mix: parse_f32(parts[3])?.clamp(0.0, 1.0),
+            reverb_size: parse_f32(parts[4])?.clamp(0.20, 0.95),
+            depth_3d: parse_f32(parts[5])?.clamp(0.0, 1.0),
+            output_gain: parse_f32(parts[6])?.clamp(0.0, 2.5),
+            dynamic_enabled: parse_bool(parts[7])?,
+            dynamic_speed_enabled: parse_bool(parts[8])?,
+            dynamic_speed_depth: parse_f32(parts[9])?.clamp(0.0, 1.5),
+            dynamic_flip_enabled: parse_bool(parts[10])?,
+            dynamic_intensity: parse_f32(parts[11])?.clamp(0.0, 1.0),
+        })
+    }
+}
+
+const B64_ALPHABET: &[u8; 64] =
+    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+fn b64url_encode(input: &[u8]) -> String {
+    let mut out = String::with_capacity((input.len() * 4).div_ceil(3));
+    let mut i = 0;
+    while i < input.len() {
+        let b0 = input[i] as u32;
+        let b1 = if i + 1 < input.len() {
+            input[i + 1] as u32
+        } else {
+            0
+        };
+        let b2 = if i + 2 < input.len() {
+            input[i + 2] as u32
+        } else {
+            0
+        };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(B64_ALPHABET[((n >> 18) & 63) as usize] as char);
+        out.push(B64_ALPHABET[((n >> 12) & 63) as usize] as char);
+        if i + 1 < input.len() {
+            out.push(B64_ALPHABET[((n >> 6) & 63) as usize] as char);
+        }
+        if i + 2 < input.len() {
+            out.push(B64_ALPHABET[(n & 63) as usize] as char);
+        }
+        i += 3;
+    }
+    out
+}
+
+fn b64url_decode(input: &str) -> Result<Vec<u8>, String> {
+    let val = |c: u8| -> Option<u32> {
+        match c {
+            b'A'..=b'Z' => Some((c - b'A') as u32),
+            b'a'..=b'z' => Some((c - b'a' + 26) as u32),
+            b'0'..=b'9' => Some((c - b'0' + 52) as u32),
+            b'-' => Some(62),
+            b'_' => Some(63),
+            _ => None,
+        }
+    };
+    let bytes: Vec<u8> = input
+        .bytes()
+        .filter(|b| !b.is_ascii_whitespace() && *b != b'=')
+        .collect();
+    let mut out = Vec::with_capacity(bytes.len() * 3 / 4);
+    let mut i = 0;
+    while i < bytes.len() {
+        let rem = bytes.len() - i;
+        if rem == 1 {
+            return Err("Corrupted preset code length.".to_string());
+        }
+        let c0 = val(bytes[i]).ok_or_else(|| "Invalid character in preset code.".to_string())?;
+        let c1 =
+            val(bytes[i + 1]).ok_or_else(|| "Invalid character in preset code.".to_string())?;
+        let c2 = if rem > 2 {
+            val(bytes[i + 2]).ok_or_else(|| "Invalid character in preset code.".to_string())?
+        } else {
+            0
+        };
+        let c3 = if rem > 3 {
+            val(bytes[i + 3]).ok_or_else(|| "Invalid character in preset code.".to_string())?
+        } else {
+            0
+        };
+        let n = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;
+        out.push(((n >> 16) & 0xFF) as u8);
+        if rem > 2 {
+            out.push(((n >> 8) & 0xFF) as u8);
+        }
+        if rem > 3 {
+            out.push((n & 0xFF) as u8);
+        }
+        i += 4;
+    }
+    Ok(out)
+}
+
 pub fn built_in_presets() -> Vec<DspPreset> {
     vec![
         DspPreset {

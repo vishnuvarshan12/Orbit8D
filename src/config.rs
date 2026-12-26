@@ -8,7 +8,28 @@ use crate::theme::ThemeId;
 pub struct SavedSettings {
     pub theme: ThemeId,
     pub show_now_playing: bool,
+    pub show_queue: bool,
     pub show_devices: bool,
+    pub show_visualizer: bool,
+    pub show_presets: bool,
+    pub show_dsp_controls: bool,
+    pub show_meters: bool,
+    pub show_status_bar: bool,
+    pub compact_mode: bool,
+    pub always_on_top: bool,
+    pub auto_check_updates: bool,
+
+    // Window geometry (remembered across restarts)
+    pub window_pos_x: Option<f32>,
+    pub window_pos_y: Option<f32>,
+    pub window_w: f32,
+    pub window_h: f32,
+
+    // Optional integrations
+    pub discord_rpc_enabled: bool,
+    pub discord_client_id: String,
+    pub spotify_token: String,
+
     pub selected_input: String,
     pub selected_output: String,
     pub latency_mode: LatencyMode,
@@ -33,7 +54,23 @@ impl Default for SavedSettings {
         Self {
             theme: ThemeId::CyberCyan,
             show_now_playing: true,
+            show_queue: false,
             show_devices: true,
+            show_visualizer: true,
+            show_presets: true,
+            show_dsp_controls: true,
+            show_meters: true,
+            show_status_bar: true,
+            compact_mode: false,
+            always_on_top: false,
+            auto_check_updates: true,
+            window_pos_x: None,
+            window_pos_y: None,
+            window_w: 480.0,
+            window_h: 820.0,
+            discord_rpc_enabled: false,
+            discord_client_id: String::new(),
+            spotify_token: String::new(),
             selected_input: String::new(),
             selected_output: String::new(),
             latency_mode: LatencyMode::UltraLow,
@@ -83,7 +120,47 @@ pub fn load_settings() -> SavedSettings {
         match k {
             "theme" => s.theme = ThemeId::from_key(v),
             "show_now_playing" => s.show_now_playing = v == "true",
+            "show_queue" => s.show_queue = v == "true",
             "show_devices" => s.show_devices = v == "true",
+            "show_visualizer" => s.show_visualizer = v == "true",
+            "show_presets" => s.show_presets = v == "true",
+            "show_dsp_controls" => s.show_dsp_controls = v == "true",
+            "show_meters" => s.show_meters = v == "true",
+            "show_status_bar" => s.show_status_bar = v == "true",
+            "compact_mode" => s.compact_mode = v == "true",
+            "always_on_top" => s.always_on_top = v == "true",
+            "auto_check_updates" => s.auto_check_updates = v == "true",
+            "window_pos_x" => {
+                if let Ok(n) = v.parse::<f32>() {
+                    if n.is_finite() {
+                        s.window_pos_x = Some(n);
+                    }
+                }
+            }
+            "window_pos_y" => {
+                if let Ok(n) = v.parse::<f32>() {
+                    if n.is_finite() {
+                        s.window_pos_y = Some(n);
+                    }
+                }
+            }
+            "window_w" => {
+                if let Ok(n) = v.parse::<f32>() {
+                    if n.is_finite() {
+                        s.window_w = n.clamp(260.0, 2560.0);
+                    }
+                }
+            }
+            "window_h" => {
+                if let Ok(n) = v.parse::<f32>() {
+                    if n.is_finite() {
+                        s.window_h = n.clamp(68.0, 1600.0);
+                    }
+                }
+            }
+            "discord_rpc_enabled" => s.discord_rpc_enabled = v == "true",
+            "discord_client_id" => s.discord_client_id = v.to_string(),
+            "spotify_token" => s.spotify_token = v.to_string(),
             "selected_input" => s.selected_input = v.to_string(),
             "selected_output" => s.selected_output = v.to_string(),
             "latency_mode" => {
@@ -147,11 +224,30 @@ pub fn save_settings(s: &SavedSettings) {
         LatencyMode::Safe => "safe",
     };
 
+    let pos_x = s.window_pos_x.map(|v| format!("{v:.1}")).unwrap_or_default();
+    let pos_y = s.window_pos_y.map(|v| format!("{v:.1}")).unwrap_or_default();
+
     let content = format!(
         "# Orbit8D Settings (saved automatically on exit)\n\
 theme={}\n\
 show_now_playing={}\n\
+show_queue={}\n\
 show_devices={}\n\
+show_visualizer={}\n\
+show_presets={}\n\
+show_dsp_controls={}\n\
+show_meters={}\n\
+show_status_bar={}\n\
+compact_mode={}\n\
+always_on_top={}\n\
+auto_check_updates={}\n\
+window_pos_x={}\n\
+window_pos_y={}\n\
+window_w={:.1}\n\
+window_h={:.1}\n\
+discord_rpc_enabled={}\n\
+discord_client_id={}\n\
+spotify_token={}\n\
 selected_input={}\n\
 selected_output={}\n\
 latency_mode={}\n\
@@ -170,7 +266,23 @@ dynamic_flip_enabled={}\n\
 dynamic_intensity={:.3}\n",
         s.theme.key(),
         s.show_now_playing,
+        s.show_queue,
         s.show_devices,
+        s.show_visualizer,
+        s.show_presets,
+        s.show_dsp_controls,
+        s.show_meters,
+        s.show_status_bar,
+        s.compact_mode,
+        s.always_on_top,
+        s.auto_check_updates,
+        pos_x,
+        pos_y,
+        s.window_w,
+        s.window_h,
+        s.discord_rpc_enabled,
+        s.discord_client_id,
+        s.spotify_token,
         s.selected_input,
         s.selected_output,
         latency_key,
