@@ -43,6 +43,10 @@ struct Orbit8dApp {
     virtual_cable_installed: bool,
     auto_switch_windows_output: bool,
     saved_default_output_id: Option<String>,
+    saved_cable_id: Option<String>,
+    last_synced_vol: Option<f32>,
+    last_synced_mute: Option<bool>,
+    last_vol_poll: std::time::Instant,
 
     // Themes, hideable panes & window settings
     theme: ThemeId,
@@ -178,6 +182,10 @@ impl Orbit8dApp {
             virtual_cable_installed,
             auto_switch_windows_output: saved.auto_switch_windows_output,
             saved_default_output_id: None,
+            saved_cable_id: None,
+            last_synced_vol: None,
+            last_synced_mute: None,
+            last_vol_poll: std::time::Instant::now(),
             theme: saved.theme,
             show_settings: false,
             show_now_playing: saved.show_now_playing,
@@ -422,6 +430,9 @@ impl Orbit8dApp {
     }
 
     fn restore_windows_output(&mut self) {
+        self.saved_cable_id = None;
+        self.last_synced_vol = None;
+        self.last_synced_mute = None;
         if let Some(prev_id) = self.saved_default_output_id.take() {
             if let Err(e) = win_audio_switch::set_default_output_id(&prev_id) {
                 self.status_msg = format!("Stopped (could not restore output: {e})");
@@ -451,7 +462,18 @@ impl Orbit8dApp {
                     if prev_id != cable_id {
                         match win_audio_switch::set_default_output_id(&cable_id) {
                             Ok(()) => {
+                                if let Ok((vol, muted)) =
+                                    win_audio_switch::get_endpoint_volume_and_mute(&prev_id)
+                                {
+                                    let _ = win_audio_switch::set_endpoint_volume_and_mute(
+                                        &cable_id, vol, muted,
+                                    );
+                                    self.last_synced_vol = Some(vol);
+                                    self.last_synced_mute = Some(muted);
+                                }
                                 self.saved_default_output_id = Some(prev_id);
+                                self.saved_cable_id = Some(cable_id);
+                                self.last_vol_poll = std::time::Instant::now();
                                 switch_note = format!(" (Windows → {cable_name})");
                             }
                             Err(e) => {
@@ -570,7 +592,7 @@ impl Orbit8dApp {
 
         let buttons_w = 128.0;
         let drag_rect = Rect::from_min_max(rect.min, Pos2::new((rect.max.x - buttons_w).max(rect.min.x), rect.max.y));
-        let drag_resp = ui.interact(drag_rect, egui::Id::new("title_bar_drag"), Sense::click_and_drag());
+        let drag_resp = ui.interact(drag_rect, egui::Id::unique("title_bar_drag"), Sense::click_and_drag());
         if drag_resp.drag_started() {
             ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
         }
@@ -605,7 +627,7 @@ impl Orbit8dApp {
             let x0 = rect.max.x - (4 - i) as f32 * btn_w;
             let b_rect = Rect::from_min_size(Pos2::new(x0, rect.min.y), Vec2::new(btn_w, bar_h));
             let b_resp = ui
-                .interact(b_rect, egui::Id::new(("tb_btn", i)), Sense::click())
+                .interact(b_rect, egui::Id::unique(("tb_btn", i)), Sense::click())
                 .on_hover_text(tip);
 
             if b_resp.hovered() {
@@ -1553,6 +1575,29 @@ impl eframe::App for Orbit8dApp {
                 }
                 TrayEvent::ToggleEngine => self.toggle_engine(),
                 TrayEvent::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            }
+        }
+
+        // Mirror Windows taskbar volume/mute changes from CABLE Input to real headphones
+        if self.engine.is_some() && self.last_vol_poll.elapsed() >= std::time::Duration::from_millis(120) {
+            self.last_vol_poll = std::time::Instant::now();
+            if let (Some(prev_id), Some(cable_id)) = (
+                self.saved_default_output_id.as_deref(),
+                self.saved_cable_id.as_deref(),
+            ) {
+                if let Ok((vol, muted)) = win_audio_switch::get_endpoint_volume_and_mute(cable_id) {
+                    let vol_changed = self
+                        .last_synced_vol
+                        .map(|v| (v - vol).abs() > 0.005)
+                        .unwrap_or(true);
+                    let mute_changed = self.last_synced_mute != Some(muted);
+                    if vol_changed || mute_changed {
+                        let _ =
+                            win_audio_switch::set_endpoint_volume_and_mute(prev_id, vol, muted);
+                        self.last_synced_vol = Some(vol);
+                        self.last_synced_mute = Some(muted);
+                    }
+                }
             }
         }
 
