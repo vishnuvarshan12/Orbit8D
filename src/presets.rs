@@ -171,7 +171,7 @@ pub fn load_custom_presets() -> Vec<DspPreset> {
                 }
                 "output_gain" => {
                     if let Ok(n) = v.parse::<f32>() {
-                        p.output_gain = n.clamp(0.0, 1.5);
+                        p.output_gain = n.clamp(0.0, 2.5);
                     }
                 }
                 "dynamic_enabled" => p.dynamic_enabled = v == "true",

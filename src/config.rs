@@ -118,7 +118,7 @@ pub fn load_settings() -> SavedSettings {
             }
             "output_gain" => {
                 if let Ok(n) = v.parse::<f32>() {
-                    s.output_gain = n.clamp(0.0, 1.5);
+                    s.output_gain = n.clamp(0.0, 2.5);
                 }
             }
             "dynamic_enabled" => s.dynamic_enabled = v == "true",

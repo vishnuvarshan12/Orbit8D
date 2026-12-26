@@ -108,7 +108,7 @@ impl AtomicParams {
         store_f32(&self.dynamic_intensity, v.clamp(0.0, 1.0));
     }
     pub fn set_output_gain(&self, v: f32) {
-        store_f32(&self.output_gain, v.clamp(0.0, 1.5));
+        store_f32(&self.output_gain, v.clamp(0.0, 2.5));
     }
     pub fn set_reverse_direction(&self, v: bool) {
         self.reverse_direction.store(v, Ordering::Relaxed);

@@ -984,7 +984,7 @@ impl eframe::App for Orbit8dApp {
                             ui.label("Output Gain:       ");
                             changed |= ui
                                 .add(
-                                    egui::Slider::new(&mut self.output_gain, 0.0..=1.5)
+                                    egui::Slider::new(&mut self.output_gain, 0.0..=2.5)
                                         .custom_formatter(|n, _| format!("{:.0}%", n * 100.0)),
                                 )
                                 .changed();
